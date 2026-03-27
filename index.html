@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vendor Rating Scorecard</title>
+<style>
+  :root { --navy: #1a1a2e; --blue: #0f3460; --accent: #e94560; --green: #27ae60; --light: #f0f2f5; --card: #ffffff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--light); color: #333; }
+
+  /* HEADER */
+  .topbar { background: linear-gradient(135deg, var(--navy), var(--blue)); color: white; padding: 28px 24px 20px; text-align: center; }
+  .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .topbar p { font-size: 13px; opacity: 0.7; margin-top: 4px; }
+
+  /* STATUS BAR */
+  .status-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; font-size: 12px; font-weight: 600; }
+  .status-bar.online { background: #d4edda; color: #155724; }
+  .status-bar.offline { background: #f8d7da; color: #721c24; }
+  .status-bar.loading { background: #fff3cd; color: #856404; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .status-bar.online .status-dot { background: #27ae60; }
+  .status-bar.offline .status-dot { background: #e74c3c; }
+  .status-bar.loading .status-dot { background: #f39c12; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* NAV TABS */
+  .nav { display: flex; justify-content: center; gap: 6px; padding: 12px 16px; background: white; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 100; }
+  .nav button { padding: 9px 22px; border: none; border-radius: 24px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .2s; background: transparent; color: #666; }
+  .nav button.on { background: var(--navy); color: white; }
+  .nav button:hover:not(.on) { background: #f0f2f5; }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+
+  /* CARDS */
+  .card { background: var(--card); border-radius: 14px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* FORM ELEMENTS */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+  label.field { display: block; }
+  label.field span { display: block; font-size: 12px; font-weight: 600; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+  label.field input, label.field select, label.field textarea {
+    width: 100%; padding: 10px 12px; border: 1.5px solid #e0e0e0; border-radius: 10px;
+    font-size: 14px; font-family: inherit; transition: border .2s, box-shadow .2s; background: #fafafa;
+  }
+  label.field input:focus, label.field select:focus, label.field textarea:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15,52,96,.1); background: white;
+  }
+  label.field textarea { min-height: 56px; resize: vertical; }
+
+  /* STAR-STYLE RATING */
+  .rating-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .rating-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .rating-grid { grid-template-columns: 1fr; } }
+
+  .rbox { background: #f8f9fb; border: 1.5px solid #eee; border-radius: 12px; padding: 14px; text-align: center; transition: border .2s; }
+  .rbox:hover { border-color: var(--blue); }
+  .rbox .rlabel { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 8px; }
+  .rbox .rval { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 6px; }
+  .rbox input[type=range] { width: 100%; height: 5px; -webkit-appearance: none; appearance: none; border-radius: 3px; outline: none; cursor: pointer; background: #ddd; }
+  .rbox input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--navy); border: 3px solid white; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
+  /* LIVE SCORE DISPLAY */
+  .scorebox { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 18px; background: linear-gradient(135deg, #f8f9fb, #edf2fb); border-radius: 14px; margin-top: 14px; }
+  .scorebox .num { font-size: 44px; font-weight: 800; line-height: 1; }
+  .scorebox .of10 { font-size: 16px; color: #999; margin-top: 8px; }
+  .scorebox .pill { font-size: 22px; font-weight: 800; color: white; padding: 6px 16px; border-radius: 10px; }
+
+  /* BUTTONS */
+  .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  .btn { padding: 11px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .btn-dark { background: var(--navy); color: white; }
+  .btn-dark:hover { background: var(--blue); }
+  .btn-ghost { background: transparent; border: 1.5px solid #ddd; color: #666; }
+  .btn-ghost:hover { border-color: var(--navy); color: var(--navy); }
+  .btn-green { background: var(--green); color: white; }
+  .btn-green:hover { background: #219a52; }
+  .btn-red { background: #e74c3c; color: white; }
+  .btn-red:hover { background: #c0392b; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; margin-top: 4px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  th { background: var(--navy); color: white; padding: 10px 12px; text-align: left; font-weight: 600; white-space: nowrap; }
+  th:first-child { border-radius: 10px 0 0 0; }
+  th:last-child { border-radius: 0 10px 0 0; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+  tr:hover td { background: #f8f9fb; }
+  .pill-sm { display: inline-block; padding: 2px 10px; border-radius: 20px; font-weight: 700; font-size: 11px; color: white; }
+
+  /* STATS */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { background: white; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .stat .sv { font-size: 28px; font-weight: 800; }
+  .stat .sl { font-size: 11px; color: #999; margin-top: 2px; }
+
+  .empty { text-align: center; padding: 48px 24px; color: #bbb; font-size: 14px; }
+  .hidden { display: none !important; }
+  .search input { width: 100%; padding: 10px 14px; border: 1.5px solid #e0e0e0; border-radius: 10px; font-size: 14px; background: #fafafa; }
+  .search input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15,52,96,.1); }
+
+  /* NOTES ROW IN TABLE */
+  .notes-row td { padding: 4px 12px 12px; font-size: 12px; color: #777; border-bottom: 2px solid #eee; }
+  .notes-row .tag { font-weight: 700; }
+  .tag-g { color: var(--green); }
+  .tag-r { color: #e74c3c; }
+
+  /* Toast notification */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--navy); color: white; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.2); transform: translateY(100px); opacity: 0; transition: all .3s; z-index: 1000; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* SETUP BANNER */
+  .setup-banner { background: linear-gradient(135deg, #fff3cd, #ffeeba); border: 1.5px solid #ffc107; border-radius: 14px; padding: 24px; margin-bottom: 16px; }
+  .setup-banner h3 { color: #856404; margin-bottom: 12px; font-size: 16px; }
+  .setup-banner p { color: #856404; font-size: 13px; line-height: 1.6; margin-bottom: 10px; }
+  .setup-banner code { background: rgba(0,0,0,.08); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .setup-banner input { width: 100%; padding: 10px 12px; border: 1.5px solid #ffc107; border-radius: 10px; font-size: 13px; font-family: monospace; margin: 4px 0 8px; background: white; }
+  .setup-banner .btn { margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Vendor Rating Scorecard</h1>
+  <p>Rate, track & compare your vendors</p>
+</div>
+
+<div class="status-bar loading" id="statusBar">
+  <div class="status-dot"></div>
+  <span id="statusText">Connecting...</span>
+</div>
+
+<div class="nav">
+  <button class="on" onclick="tab('rate')">Rate Vendor</button>
+  <button onclick="tab('history')">History</button>
+  <button onclick="tab('board')">Leaderboard</button>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ SETUP BANNER (shown if Firebase not configured) ============ -->
+  <div id="setupBanner" class="setup-banner hidden">
+    <h3>One-Time Setup Required</h3>
+    <p>To enable shared team ratings, this scorecard needs a free Firebase database. Follow these steps:</p>
+    <p>1. Go to <a href="https://console.firebase.google.com/" target="_blank">console.firebase.google.com</a> and create a new project<br>
+       2. In your project, go to <strong>Build &rarr; Realtime Database</strong> and click <strong>Create Database</strong><br>
+       3. Choose any location, then select <strong>Start in test mode</strong><br>
+       4. Copy your database URL (looks like <code>https://your-project.firebaseio.com</code>) and paste it below:</p>
+    <input id="fbUrlInput" placeholder="https://your-project-name.firebaseio.com" />
+    <button class="btn btn-dark" onclick="saveFirebaseUrl()">Connect Database</button>
+    <p style="margin-top:12px;font-size:11px;opacity:0.7">This URL will be saved in the page. You only need to do this once, then re-deploy the updated file.</p>
+  </div>
+
+  <!-- ============ RATE TAB ============ -->
+  <div id="v-rate">
+    <div class="card">
+      <div class="card-title">Vendor Details</div>
+      <div class="grid2">
+        <label class="field"><span>Vendor / Company Name *</span><input id="f-name" placeholder="e.g. John Pump Services"></label>
+        <label class="field"><span>Contact Person</span><input id="f-contact" placeholder="e.g. John Smith"></label>
+        <label class="field"><span>Service Category</span>
+          <select id="f-cat"><option value="">Choose...</option><option>Plumbing</option><option>Electrical</option><option>HVAC</option><option>General Contractor</option><option>Landscaping</option><option>Cleaning</option><option>IT Services</option><option>Consulting</option><option>Supplies / Materials</option><option>Other</option></select>
+        </label>
+        <label class="field"><span>Project / Job Reference</span><input id="f-proj" placeholder="e.g. Office Renovation Q1"></label>
+        <label class="field"><span>Rated By</span><input id="f-by" placeholder="Your name"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Scores</div>
+      <div class="rating-grid" id="sliders"></div>
+      <div class="scorebox">
+        <div><div class="num" id="liveNum">5.0</div><div class="of10">out of 10</div></div>
+        <div class="pill" id="livePill">C</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Notes</div>
+      <div class="grid2">
+        <label class="field"><span>Strengths</span><textarea id="f-str" placeholder="What did they do well?"></textarea></label>
+        <label class="field"><span>Weaknesses</span><textarea id="f-wk" placeholder="Where did they fall short?"></textarea></label>
+      </div>
+      <div style="margin-top:14px">
+        <label class="field"><span>Would you hire again?</span>
+          <select id="f-hire"><option>Yes - Definitely</option><option>Maybe - With reservations</option><option>No - Would not recommend</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+      <button class="btn btn-dark" onclick="save()">Save Rating</button>
+    </div>
+  </div>
+
+  <!-- ============ HISTORY TAB ============ -->
+  <div id="v-history" class="hidden">
+    <div class="search" style="margin-bottom:14px"><input id="q" placeholder="Search vendors, categories, notes..." oninput="drawHistory()"></div>
+    <div class="card" id="histCard"></div>
+    <div class="btns" id="histBtns" style="display:none">
+      <button class="btn btn-green" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+
+  <!-- ============ LEADERBOARD TAB ============ -->
+  <div id="v-board" class="hidden">
+    <div class="stats" id="statsArea"></div>
+    <div class="card" id="boardCard"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========================================================
+   CONFIGURATION — Replace with your Firebase Realtime DB URL
+   ======================================================== */
+const FIREBASE_URL = 'https://vendor-scorecard-d7124-default-rtdb.firebaseio.com';
+
+/* ========== SCORING CATEGORIES ========== */
+const CATS=[
+  {k:'quality',l:'Quality of Work'},
+  {k:'communication',l:'Communication'},
+  {k:'response',l:'Response Time'},
+  {k:'pricing',l:'Pricing / Value'},
+  {k:'reliability',l:'Reliability'},
+  {k:'professionalism',l:'Professionalism'}
+];
+
+/* ========== SEED DATA (from your Excel) ========== */
+const SEED_DATA=[
+  {id:1,date:'2026-03-19',vendor:'John Pump Services',contact:'John Smith',cat:'Plumbing',proj:'Office Reno Q1',by:'Nick',sc:{quality:9,communication:8,response:8,pricing:7,reliability:9,professionalism:8},avg:8.2,grade:'B+',str:'Great quality, always on time',wk:'Slightly higher pricing',hire:'Yes - Definitely'},
+  {id:2,date:'2026-03-19',vendor:'Quick Fix Electric',contact:'Mike Jones',cat:'Electrical',proj:'Warehouse Wiring',by:'Nick',sc:{quality:3,communication:2,response:4,pricing:5,reliability:3,professionalism:2},avg:3.2,grade:'F',str:'Cheap pricing',wk:'Poor work, slow response, bad communication',hire:'No - Would not recommend'}
+];
+
+let data = [];
+let firebaseUrl = FIREBASE_URL;
+let isOnline = false;
+
+/* ========== FIREBASE REST API HELPERS ========== */
+async function fbGet() {
+  const res = await fetch(firebaseUrl + '/vendor_ratings.json');
+  if (!res.ok) throw new Error('DB read failed');
+  const obj = await res.json();
+  if (!obj) return [];
+  return Object.entries(obj).map(([k, v]) => ({ ...v, _fbKey: k }));
+}
+
+async function fbPush(record) {
+  const res = await fetch(firebaseUrl + '/vendor_ratings.json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record)
+  });
+  if (!res.ok) throw new Error('DB write failed');
+  return res.json();
+}
+
+async function fbDelete(fbKey) {
+  const res = await fetch(firebaseUrl + '/vendor_ratings/' + fbKey + '.json', {
+    method: 'DELETE'
+  });
+  if (!res.ok) throw new Error('DB delete failed');
+}
+
+/* ========== INIT ========== */
+async function init() {
+  if (!firebaseUrl) {
+    /* No Firebase URL — show setup banner, use local seed data */
+    document.getElementById('setupBanner').classList.remove('hidden');
+    setStatus('offline', 'Not connected — setup required');
+    data = SEED_DATA.slice();
+    return;
+  }
+
+  try {
+    setStatus('loading', 'Loading team ratings...');
+    data = await fbGet();
+
+    /* Seed initial data if DB is empty */
+    if (data.length === 0) {
+      for (const s of SEED_DATA) {
+        await fbPush(s);
+      }
+      data = await fbGet();
+    }
+
+    isOnline = true;
+    setStatus('online', `Connected — ${data.length} rating${data.length !== 1 ? 's' : ''} loaded`);
+
+    /* Listen for real-time updates (poll every 10s) */
+    setInterval(async () => {
+      try {
+        data = await fbGet();
+        const currentTab = document.querySelector('.nav button.on')?.textContent?.toLowerCase() || '';
+        if (currentTab.includes('hist')) drawHistory();
+        if (currentTab.includes('leader')) drawBoard();
+        setStatus('online', `Connected — ${data.length} rating${data.length !== 1 ? 's' : ''}`);
+      } catch (e) { /* silent retry */ }
+    }, 10000);
+
+  } catch (e) {
+    setStatus('offline', 'Connection failed — check your Firebase URL');
+    data = SEED_DATA.slice();
+  }
+}
+
+function setStatus(mode, text) {
+  const bar = document.getElementById('statusBar');
+  bar.className = 'status-bar ' + mode;
+  document.getElementById('statusText').textContent = text;
+}
+
+function saveFirebaseUrl() {
+  const url = document.getElementById('fbUrlInput').value.trim().replace(/\/+$/, '');
+  if (!url.includes('firebaseio.com') && !url.includes('firebasedatabase.app')) {
+    toast('Please enter a valid Firebase Realtime Database URL');
+    return;
+  }
+  firebaseUrl = url;
+  document.getElementById('setupBanner').classList.add('hidden');
+  toast('Connecting to database...');
+  init();
+}
+
+/* ========== HELPERS ========== */
+function scoreBg(s){return s>=9?'#27ae60':s>=7?'#2ecc71':s>=5?'#f39c12':s>=3?'#e67e22':'#e74c3c'}
+function grade(s){
+  if(s>=9.5)return'A+';if(s>=9)return'A';if(s>=8.5)return'A-';if(s>=8)return'B+';if(s>=7.5)return'B';
+  if(s>=7)return'B-';if(s>=6.5)return'C+';if(s>=6)return'C';if(s>=5.5)return'C-';if(s>=5)return'D+';
+  if(s>=4.5)return'D';if(s>=4)return'D-';return'F';
+}
+function gradeBg(g){return g[0]==='A'?'#27ae60':g[0]==='B'?'#2ecc71':g[0]==='C'?'#f39c12':g[0]==='D'?'#e67e22':'#e74c3c'}
+function esc(s){let d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+/* ========== SLIDERS ========== */
+(function(){
+  const g=document.getElementById('sliders');
+  CATS.forEach(c=>{
+    const d=document.createElement('div');d.className='rbox';
+    d.innerHTML=`<div class="rlabel">${c.l}</div><div class="rval" id="rv-${c.k}" style="color:${scoreBg(5)}">5</div><input type="range" min="1" max="10" value="5" id="sl-${c.k}" oninput="mv('${c.k}',this.value)">`;
+    g.appendChild(d);
+  });
+  CATS.forEach(c=>mv(c.k,5));
+})();
+
+function mv(k,v){
+  v=+v;
+  document.getElementById('rv-'+k).textContent=v;
+  document.getElementById('rv-'+k).style.color=scoreBg(v);
+  const sl=document.getElementById('sl-'+k);
+  const p=((v-1)/9)*100;
+  sl.style.background=`linear-gradient(to right,${scoreBg(v)} ${p}%,#ddd ${p}%)`;
+  liveScore();
+}
+function liveScore(){
+  let t=0;CATS.forEach(c=>t+=+document.getElementById('sl-'+c.k).value);
+  const a=+(t/CATS.length).toFixed(1),g=grade(a);
+  document.getElementById('liveNum').textContent=a;
+  document.getElementById('liveNum').style.color=scoreBg(a);
+  document.getElementById('livePill').textContent=g;
+  document.getElementById('livePill').style.background=gradeBg(g);
+}
+
+/* ========== SAVE ========== */
+async function save(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){toast('Please enter a vendor name');return;}
+  const sc={};let t=0;
+  CATS.forEach(c=>{const v=+document.getElementById('sl-'+c.k).value;sc[c.k]=v;t+=v;});
+  const avg=+(t/CATS.length).toFixed(1);
+  const record={
+    id:Date.now(),date:new Date().toISOString().split('T')[0],
+    vendor:name,contact:document.getElementById('f-contact').value.trim(),
+    cat:document.getElementById('f-cat').value,proj:document.getElementById('f-proj').value.trim(),
+    by:document.getElementById('f-by').value.trim(),
+    sc,avg,grade:grade(avg),
+    str:document.getElementById('f-str').value.trim(),wk:document.getElementById('f-wk').value.trim(),
+    hire:document.getElementById('f-hire').value
+  };
+
+  if (isOnline) {
+    try {
+      await fbPush(record);
+      data = await fbGet();
+      setStatus('online', `Connected — ${data.length} rating${data.length !== 1 ? 's' : ''}`);
+    } catch (e) {
+      toast('Failed to save — check your connection');
+      return;
+    }
+  } else {
+    data.push(record);
+  }
+
+  clearForm();
+  toast(`${name} rated ${avg}/10 (${grade(avg)})`);
+}
+
+function clearForm(){
+  ['f-name','f-contact','f-proj','f-by','f-str','f-wk'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-cat').value='';document.getElementById('f-hire').value='Yes - Definitely';
+  CATS.forEach(c=>{document.getElementById('sl-'+c.k).value=5;mv(c.k,5);});
+}
+
+/* ========== TABS ========== */
+function tab(t){
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('on'));
+  [...document.querySelectorAll('.nav button')].find(b=>b.textContent.toLowerCase().includes(t==='rate'?'rate':t==='history'?'hist':'leader')).classList.add('on');
+  document.getElementById('v-rate').classList.toggle('hidden',t!=='rate');
+  document.getElementById('v-history').classList.toggle('hidden',t!=='history');
+  document.getElementById('v-board').classList.toggle('hidden',t!=='board');
+  if(t==='history')drawHistory();
+  if(t==='board')drawBoard();
+}
+
+/* ========== HISTORY ========== */
+function drawHistory(){
+  const q=(document.getElementById('q')?.value||'').toLowerCase();
+  let f=data.filter(r=>!q||[r.vendor,r.cat,r.str,r.wk,r.grade,r.contact,r.proj,r.by].join(' ').toLowerCase().includes(q));
+  f.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||0)-(a.id||0));
+  const box=document.getElementById('histCard');
+  if(!f.length){box.innerHTML='<div class="empty">No ratings yet. Rate your first vendor to get started!</div>';document.getElementById('histBtns').style.display='none';return;}
+  document.getElementById('histBtns').style.display='flex';
+  let h='<div class="tbl-wrap"><table><tr><th>Date</th><th>Vendor</th><th>By</th><th>Category</th>';
+  CATS.forEach(c=>h+=`<th style="text-align:center">${c.l.split(' ')[0]}</th>`);
+  h+='<th style="text-align:center">Avg</th><th style="text-align:center">Grade</th><th>Hire?</th>';
+  if(isOnline) h+='<th></th>';
+  h+='</tr>';
+  f.forEach(r=>{
+    h+=`<tr><td>${r.date||''}</td><td><strong>${esc(r.vendor||'')}</strong>${r.contact?'<br><small style="color:#aaa">'+esc(r.contact)+'</small>':''}</td><td>${esc(r.by||'')}</td><td>${esc(r.cat||'')}</td>`;
+    CATS.forEach(c=>{const v=(r.sc||{})[c.k]||0;h+=`<td style="text-align:center;font-weight:700;color:${scoreBg(v)}">${v}</td>`;});
+    h+=`<td style="text-align:center;font-weight:800;font-size:15px;color:${scoreBg(r.avg)}">${r.avg}</td>`;
+    h+=`<td style="text-align:center"><span class="pill-sm" style="background:${gradeBg(r.grade)}">${r.grade}</span></td>`;
+    h+=`<td style="font-size:12px">${esc(r.hire||'')}</td>`;
+    if(isOnline && r._fbKey) h+=`<td><button class="btn btn-ghost" style="padding:3px 8px;font-size:11px" onclick="del('${r._fbKey}')">&#10005;</button></td>`;
+    h+='</tr>';
+    if(r.str||r.wk){h+=`<tr class="notes-row"><td colspan="${isOnline?15:14}">`;if(r.str)h+=`<span class="tag tag-g">Strengths:</span> ${esc(r.str)} &nbsp;`;if(r.wk)h+=`<span class="tag tag-r">Weaknesses:</span> ${esc(r.wk)}`;h+=`</td></tr>`;}
+  });
+  h+='</table></div>';
+  box.innerHTML=h;
+}
+
+async function del(fbKey){
+  if(!confirm('Delete this rating?'))return;
+  if(isOnline && fbKey){
+    try{await fbDelete(fbKey);data=await fbGet();}catch(e){toast('Delete failed');return;}
+  } else {
+    data=data.filter(r=>r._fbKey!==fbKey);
+  }
+  drawHistory();drawBoard();
+  toast('Rating deleted');
+}
+
+function exportCSV(){
+  if(!data.length)return;
+  let c='Date,Rated By,Vendor,Contact,Category,Project,'+CATS.map(x=>x.l).join(',')+',Average,Grade,Hire Again,Strengths,Weaknesses\n';
+  data.forEach(r=>{c+=`${r.date||''},"${r.by||''}","${r.vendor||''}","${r.contact||''}","${r.cat||''}","${r.proj||''}",`+CATS.map(x=>(r.sc||{})[x.k]||0).join(',')+`,${r.avg},${r.grade},"${r.hire||''}","${(r.str||'').replace(/"/g,'""')}","${(r.wk||'').replace(/"/g,'""')}"\n`;});
+  const b=new Blob([c],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vendor-ratings-'+new Date().toISOString().split('T')[0]+'.csv';a.click();
+  toast('CSV downloaded!');
+}
+
+/* ========== LEADERBOARD ========== */
+function drawBoard(){
+  const sa=document.getElementById('statsArea'),bc=document.getElementById('boardCard');
+  if(!data.length){sa.innerHTML='';bc.innerHTML='<div class="empty">Rate some vendors to see the leaderboard!</div>';return;}
+  const vm={};data.forEach(r=>{if(!r.vendor)return;if(!vm[r.vendor])vm[r.vendor]=[];vm[r.vendor].push(r);});
+  const vs=Object.entries(vm).map(([n,e])=>{const a=+(e.reduce((s,x)=>s+x.avg,0)/e.length).toFixed(1);return{name:n,avg:a,grade:grade(a),cnt:e.length};}).sort((a,b)=>b.avg-a.avg);
+  if(!vs.length){sa.innerHTML='';bc.innerHTML='<div class="empty">No vendor data yet.</div>';return;}
+  const tot=data.length,oAvg=(data.reduce((s,r)=>s+r.avg,0)/tot).toFixed(1),top=vs[0];
+  sa.innerHTML=`
+    <div class="stat"><div class="sv">${vs.length}</div><div class="sl">Vendors Rated</div></div>
+    <div class="stat"><div class="sv">${tot}</div><div class="sl">Total Ratings</div></div>
+    <div class="stat"><div class="sv" style="color:${scoreBg(+oAvg)}">${oAvg}</div><div class="sl">Overall Avg</div></div>
+    <div class="stat"><div class="sv" style="color:${gradeBg(top.grade)}">${top.grade}</div><div class="sl">Top: ${esc(top.name)}</div></div>`;
+  const medals=['&#129351;','&#129352;','&#129353;'];
+  let h='<div class="tbl-wrap"><table><tr><th style="width:50px">#</th><th>Vendor</th><th style="text-align:center">Avg Score</th><th style="text-align:center">Grade</th><th style="text-align:center">Ratings</th></tr>';
+  vs.forEach((v,i)=>{
+    h+=`<tr><td style="text-align:center;font-size:18px">${i<3?medals[i]:(i+1)}</td><td><strong>${esc(v.name)}</strong></td>`;
+    h+=`<td style="text-align:center;font-weight:800;font-size:17px;color:${scoreBg(v.avg)}">${v.avg}</td>`;
+    h+=`<td style="text-align:center"><span class="pill-sm" style="background:${gradeBg(v.grade)};font-size:13px;padding:3px 12px">${v.grade}</span></td>`;
+    h+=`<td style="text-align:center">${v.cnt}</td></tr>`;
+  });
+  h+='</table></div>';
+  bc.innerHTML=h;
+}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+/* ========== BOOT ========== */
+init();
+</script>
+</body>
+</html>
